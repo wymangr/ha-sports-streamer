@@ -1,0 +1,133 @@
+sequence:
+  - alias: Get Stream
+    if:
+      - condition: state
+        entity_id: input_select.sports_teams
+        state: Manual Search
+    then:
+      - action: pyscript.stream
+        data:
+          search: "{{ states('input_text.manual_search') }}"
+          quality: "{{ states('input_select.video_quality') }}"
+          source: "{{ states('input_select.stream_source') }}"
+        response_variable: stream_output
+    else:
+      - action: pyscript.stream
+        data:
+          search: "{{ states('input_select.sports_teams') }}"
+          quality: "{{ states('input_select.video_quality') }}"
+          source: "{{ states('input_select.stream_source') }}"
+        response_variable: stream_output
+  - if:
+      - condition: template
+        value_template: >-
+          {{ stream_output.stream is defined and stream_output.stream is not
+          none }}
+    then:
+      - action: notify.garret
+        metadata: {}
+        data:
+          message: found stream
+      - alias: If Living Room Chromecast
+        if:
+          - condition: state
+            entity_id: input_select.cast_players
+            state: Living Room Chromecast
+        then:
+          - action: media_player.toggle
+            target:
+              entity_id:
+                - media_player.living_room
+            data: {}
+          - action: media_player.play_media
+            data:
+              media_content_type: video
+              media_content_id: "{{ stream_output['stream'] }}"
+            target:
+              entity_id: media_player.living_room_chromecast
+      - alias: If Living Room Roku
+        if:
+          - condition: state
+            entity_id: input_select.cast_players
+            state: Living Room Roku
+        then:
+          - action: remote.send_command
+            metadata: {}
+            data:
+              num_repeats: 1
+              delay_secs: 0.4
+              hold_secs: 0
+              command: home
+            target:
+              device_id: f797cbf5c68df21113ddee7923eb1f24
+          - delay:
+              hours: 0
+              minutes: 0
+              seconds: 2
+              milliseconds: 0
+          - action: pyscript.cast_to_roku
+            data:
+              entity_id: device_tracker.rokuultra_livingroom
+              url: "{{ stream_output['stream'] }}"
+      - alias: If Playroom Roku
+        if:
+          - condition: state
+            entity_id: input_select.cast_players
+            state: Playroom Roku
+        then:
+          - action: remote.send_command
+            metadata: {}
+            data:
+              num_repeats: 1
+              delay_secs: 0.4
+              hold_secs: 0
+              command: home
+            target:
+              device_id: d775ab35096b11eb924e1b327dc595f5
+          - delay:
+              hours: 0
+              minutes: 0
+              seconds: 2
+              milliseconds: 0
+          - action: pyscript.cast_to_roku
+            data:
+              entity_id: device_tracker.tclrokutv
+              url: "{{ stream_output['stream'] }}"
+      - alias: If Bedroom Roku
+        if:
+          - condition: state
+            entity_id: input_select.cast_players
+            state: Bedroom Roku
+        then:
+          - action: remote.send_command
+            metadata: {}
+            data:
+              num_repeats: 1
+              delay_secs: 0.4
+              hold_secs: 0
+              command: home
+            target:
+              device_id: e07a1d17096b11ebb3f78dc37fbd5243
+          - delay:
+              hours: 0
+              minutes: 0
+              seconds: 2
+              milliseconds: 0
+          - action: pyscript.cast_to_roku
+            data:
+              entity_id: device_tracker.rokuultra_bedroom
+              url: "{{ stream_output['stream'] }}"
+    else:
+      - action: browser_mod.popup
+        metadata: {}
+        data:
+          dismissable: true
+          autoclose: false
+          browser_id:
+            - 86167a64ef4a5c92ef274343e8e9fe35
+          title: No Stream Found
+          right_button: Ok
+          content: Unable to find any streams.
+        enabled: true
+description: Stream Video from multiple sources
+alias: Stream Video

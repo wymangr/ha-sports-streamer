@@ -1,0 +1,109 @@
+sequence:
+  - alias: Get Stream
+    if:
+      - condition: state
+        entity_id: input_select.sports_teams
+        state: Manual Search
+    then:
+      - action: pyscript.thetvapp_stream
+        data:
+          search: "{{ states('input_text.manual_search') }}"
+          quality: "{{ states('input_select.video_quality') }}"
+        response_variable: stream_output
+    else:
+      - action: pyscript.thetvapp_stream
+        data:
+          search: "{{ states('input_select.sports_teams') }}"
+          quality: "{{ states('input_select.video_quality') }}"
+        response_variable: stream_output
+  - alias: If Living Room Chromecast
+    if:
+      - condition: state
+        entity_id: input_select.cast_players
+        state: Living Room Chromecast
+    then:
+      - action: media_player.toggle
+        target:
+          entity_id:
+            - media_player.living_room
+        data: {}
+      - action: media_player.play_media
+        data:
+          media_content_type: video
+          media_content_id: "{{ stream_output['stream'] }}"
+        target:
+          entity_id: media_player.living_room_chromecast
+  - alias: If Living Room Roku
+    if:
+      - condition: state
+        entity_id: input_select.cast_players
+        state: Living Room Roku
+    then:
+      - action: remote.send_command
+        metadata: {}
+        data:
+          num_repeats: 1
+          delay_secs: 0.4
+          hold_secs: 0
+          command: home
+        target:
+          device_id: f797cbf5c68df21113ddee7923eb1f24
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 2
+          milliseconds: 0
+      - action: pyscript.cast_to_roku
+        data:
+          entity_id: device_tracker.rokuultra_livingroom
+          url: "{{ stream_output['stream'] }}"
+  - alias: If Playroom Roku
+    if:
+      - condition: state
+        entity_id: input_select.cast_players
+        state: Playroom Roku
+    then:
+      - action: remote.send_command
+        metadata: {}
+        data:
+          num_repeats: 1
+          delay_secs: 0.4
+          hold_secs: 0
+          command: home
+        target:
+          device_id: d775ab35096b11eb924e1b327dc595f5
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 2
+          milliseconds: 0
+      - action: pyscript.cast_to_roku
+        data:
+          entity_id: device_tracker.tclrokutv
+          url: "{{ stream_output['stream'] }}"
+  - alias: If Bedroom Roku
+    if:
+      - condition: state
+        entity_id: input_select.cast_players
+        state: Bedroom Roku
+    then:
+      - action: remote.send_command
+        metadata: {}
+        data:
+          num_repeats: 1
+          delay_secs: 0.4
+          hold_secs: 0
+          command: home
+        target:
+          device_id: e07a1d17096b11ebb3f78dc37fbd5243
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 2
+          milliseconds: 0
+      - action: pyscript.cast_to_roku
+        data:
+          entity_id: device_tracker.rokuultra_bedroom
+          url: "{{ stream_output['stream'] }}"
+description: Stream from TheTvApp
+alias: TheTvApp - Cast
